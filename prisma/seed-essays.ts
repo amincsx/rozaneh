@@ -8,33 +8,66 @@ function toInputJson(value: unknown): Prisma.InputJsonValue {
 }
 
 async function main() {
-    const result = await prisma.essay.createMany({
-        data: essaysData.map((essay) => ({
-            id: essay.id,
-            slug: essay.slug,
-            title: essay.title,
-            seoTitle: essay.seoTitle,
-            metaDescription: essay.metaDescription,
-            author: essay.author ?? null,
-            publishedAt: essay.publishedAt ?? null,
-            category: essay.category ?? null,
-            image: essay.image,
-            imagePosition: essay.imagePosition
-                ? toInputJson(essay.imagePosition)
-                : Prisma.DbNull,
-            imageScale: essay.imageScale
-                ? toInputJson(essay.imageScale)
-                : Prisma.DbNull,
-            lead: essay.lead,
-            body: toInputJson(essay.body),
-            isPublished: true,
-        })),
-        skipDuplicates: true,
-    });
+    let inserted = 0;
+    let updated = 0;
 
-    console.log(
-        `Essay import complete: ${result.count} inserted, ${essaysData.length - result.count} already present.`,
-    );
+    for (const essay of essaysData) {
+        const existing = await prisma.essay.findUnique({
+            where: { id: essay.id },
+            select: { id: true },
+        });
+
+        await prisma.essay.upsert({
+            where: { id: essay.id },
+            create: {
+                id: essay.id,
+                slug: essay.slug,
+                title: essay.title,
+                seoTitle: essay.seoTitle,
+                metaDescription: essay.metaDescription,
+                author: essay.author ?? null,
+                publishedAt: essay.publishedAt ?? null,
+                category: essay.category ?? null,
+                image: essay.image,
+                imagePosition: essay.imagePosition
+                    ? toInputJson(essay.imagePosition)
+                    : Prisma.DbNull,
+                imageScale: essay.imageScale
+                    ? toInputJson(essay.imageScale)
+                    : Prisma.DbNull,
+                lead: essay.lead,
+                body: toInputJson(essay.body),
+                isPublished: true,
+            },
+            update: {
+                slug: essay.slug,
+                title: essay.title,
+                seoTitle: essay.seoTitle,
+                metaDescription: essay.metaDescription,
+                author: essay.author ?? null,
+                publishedAt: essay.publishedAt ?? null,
+                category: essay.category ?? null,
+                image: essay.image,
+                imagePosition: essay.imagePosition
+                    ? toInputJson(essay.imagePosition)
+                    : Prisma.DbNull,
+                imageScale: essay.imageScale
+                    ? toInputJson(essay.imageScale)
+                    : Prisma.DbNull,
+                lead: essay.lead,
+                body: toInputJson(essay.body),
+                isPublished: true,
+            },
+        });
+
+        if (existing) {
+            updated += 1;
+        } else {
+            inserted += 1;
+        }
+    }
+
+    console.log(`Essay synchronization complete: ${inserted} inserted, ${updated} updated.`);
 }
 
 main()
