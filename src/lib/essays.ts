@@ -68,10 +68,23 @@ function mapEssay(row: Prisma.EssayGetPayload<object>): Essay {
 
 function isDatabaseUnavailable(
     error: unknown,
-): error is Prisma.PrismaClientInitializationError {
+): boolean {
+    if (!error || typeof error !== "object") {
+        return false;
+    }
+
+    const prismaError = error as {
+        code?: string;
+        message?: string;
+    };
+
     return (
-        error instanceof Prisma.PrismaClientInitializationError &&
-        error.message.includes("Can't reach database server")
+        prismaError.code === "P1001" ||
+        prismaError.code === "P1002" ||
+        prismaError.code === "P1008" ||
+        prismaError.code === "P2024" ||
+        (typeof prismaError.message === "string" &&
+            prismaError.message.includes("Can't reach database server"))
     );
 }
 
